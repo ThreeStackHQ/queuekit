@@ -1,1 +1,11 @@
-node_modules\n.next\n.turbo\ndist\nbuild\n.env\n.env.local\n*.env\n.DS_Store\n.cache\npnpm-debug.log
+node_modules
+.next
+.turbo
+dist
+build
+.env
+.env.local
+*.env
+.DS_Store
+.cache
+pnpm-debug.log
