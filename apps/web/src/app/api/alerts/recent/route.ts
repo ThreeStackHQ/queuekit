@@ -1,31 +1,34 @@
-const mockAlerts = [
-  {
-    id: "alert-1",
-    queueName: "email-queue",
-    condition: "Failure rate > 10%",
-    triggeredAt: new Date(Date.now() - 15 * 60000).toISOString(),
-    status: "fired",
-  },
-  {
-    id: "alert-2",
-    queueName: "image-resize",
-    condition: "Queue depth > 100 jobs",
-    triggeredAt: new Date(Date.now() - 45 * 60000).toISOString(),
-    status: "resolved",
-  },
-]
+import { requireSessionAndWorkspace } from "@/lib/requireAuth";
 
 export async function GET() {
+  const auth = await requireSessionAndWorkspace();
+  if (!auth.ok) return auth.response;
+
   try {
-    const { db, schema } = await import("@/lib/db")
-    const { desc } = await import("drizzle-orm")
+    const { db, schema } = await import("@/lib/db");
+    const { desc, eq, inArray } = await import("drizzle-orm");
+
+    // IDOR: scope to the user's workspace alert rules
+    const workspaceRules = await db
+      .select({ id: schema.alertRules.id })
+      .from(schema.alertRules)
+      .where(eq(schema.alertRules.workspaceId, auth.workspaceId));
+
+    if (workspaceRules.length === 0) {
+      return Response.json([]);
+    }
+
+    const ruleIds = workspaceRules.map((r) => r.id);
+
     const items = await db
       .select()
       .from(schema.alertHistory)
+      .where(inArray(schema.alertHistory.ruleId, ruleIds))
       .orderBy(desc(schema.alertHistory.triggeredAt))
-      .limit(5)
-    return Response.json(items)
+      .limit(5);
+
+    return Response.json(items);
   } catch {
-    return Response.json(mockAlerts)
+    return Response.json([]);
   }
 }

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, integer, numeric, boolean, jsonb, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, integer, numeric, boolean, jsonb, pgEnum, uuid, unique } from "drizzle-orm/pg-core";
 
 export const planEnum = pgEnum("plan", ["free", "indie", "pro"]);
 export const conditionEnum = pgEnum("condition", ["failure_rate", "queue_depth", "job_stuck"]);
@@ -8,6 +8,8 @@ export const jobStatusEnum = pgEnum("job_status", ["active", "waiting", "failed"
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** NextAuth user ID (sub) — used for workspace ownership / IDOR prevention */
+  ownerId: text("owner_id").notNull(),
   name: text("name").notNull(),
   plan: planEnum("plan").notNull().default("free"),
   apiKeyHash: text("api_key_hash").notNull().unique(),
@@ -53,7 +55,10 @@ export const jobs = pgTable("jobs", {
   durationMs: integer("duration_ms"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   processedAt: timestamp("processed_at"),
-});
+}, (t) => ({
+  // Unique constraint for ON CONFLICT DO UPDATE deduplication
+  uniqAppJob: unique("jobs_app_bullmq_uniq").on(t.appId, t.jobIdBullmq),
+}));
 
 export const alertRules = pgTable("alert_rules", {
   id: uuid("id").primaryKey().defaultRandom(),
