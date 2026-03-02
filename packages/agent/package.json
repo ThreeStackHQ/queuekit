@@ -1,0 +1,26 @@
+{
+  "name": "@queuekit/agent",
+  "version": "0.1.0",
+  "description": "QueueKit agent for BullMQ queue monitoring",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "dev": "tsup src/index.ts --format esm,cjs --dts --watch"
+  },
+  "peerDependencies": {
+    "bullmq": ">=4.0.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.5",
+    "@types/node": "^20.0.0",
+    "bullmq": "^5.0.0"
+  }
+}
